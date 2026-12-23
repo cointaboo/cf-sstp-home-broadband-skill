@@ -1,0 +1,3 @@
+#!/bin/sh
+# refresh stub: keep alive (seed refresh not built in this image)
+while true; do sleep 3600; done
