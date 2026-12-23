@@ -1,13 +1,12 @@
-# Generic Linux container PaaS build (any platform that runs an amd64 container with >= 512MB RAM).
-# Build context: this paas-persistent/ directory, AFTER placing the three binaries:
-#   rootfs/usr/local/bin/core     = Mihomo linux-amd64 (v1.19.33 verified; needs the gVisor build for userspace OpenVPN)
-#   rootfs/usr/local/bin/edge     = Caddy linux-amd64
-#   rootfs/usr/local/bin/refresh  = built from ./refresh (cd refresh && CGO_ENABLED=0 GOOS=linux GOARCH=amd64 go build -o ../rootfs/usr/local/bin/refresh .)
-# and after generating rootfs/etc/app/seeds/<cc>.yaml + rootfs/etc/app/feed/list.txt.
-# The binaries are NOT committed to this repository; download official releases yourself.
 FROM alpine:3.20
-RUN apk add --no-cache ca-certificates
+RUN apk add --no-cache ca-certificates curl tar gzip
 COPY rootfs/ /
-RUN chmod +x /usr/local/bin/start.sh /usr/local/bin/core /usr/local/bin/edge /usr/local/bin/refresh
+RUN set -e; \
+    curl -fsSL -o /tmp/core.gz https://github.com/MetaCubeX/mihomo/releases/download/v1.19.35/mihomo-linux-amd64-v1.19.35.gz; \
+    gzip -dc /tmp/core.gz > /usr/local/bin/core; \
+    curl -fsSL -o /tmp/caddy.tgz https://github.com/caddyserver/caddy/releases/download/v2.8.4/caddy_2.8.4_linux_amd64.tar.gz; \
+    tar -xzf /tmp/caddy.tgz -C /tmp caddy; mv /tmp/caddy /usr/local/bin/edge; \
+    chmod +x /usr/local/bin/start.sh /usr/local/bin/core /usr/local/bin/edge /usr/local/bin/refresh; \
+    rm -f /tmp/core.gz /tmp/caddy.tgz
 EXPOSE 8080
 CMD ["/bin/sh", "/usr/local/bin/start.sh"]
